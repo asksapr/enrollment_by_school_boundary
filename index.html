@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport configuration for responsive layout across mobile, tablet, and desktop -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Albuquerque Elementary & Middle Schools — Interactive Layer Map</title>
+
+  <!-- Load Inter font family for clean editorial/cartographic legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Load Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load Leaflet CSS via CDN -->
+  <link
+    id="leaflet-css"
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Configure Tailwind theme tokens for warm editorial/cartographic styling -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            parchment: {
+              50: '#FCFBF7',
+              100: '#F7F4EC',
+              200: '#EFEADF',
+              300: '#E2D9C8',
+            },
+            ink: {
+              900: '#1E242B',
+              700: '#424C57',
+              500: '#6B7682',
+            },
+            elem: {
+              DEFAULT: '#0F766E',
+              light: '#CCFBF1',
+              border: '#115E59',
+            },
+            mid: {
+              DEFAULT: '#D97706',
+              light: '#FEF3C7',
+              border: '#B45309',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom styling for Leaflet map container, controls, and smooth scrollbars -->
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #FCFBF7;
+      color: #1E242B;
+    }
+
+    /* Ensure map fills its responsive wrapper cleanly */
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      z-index: 1;
+      background-color: #F4EFE4;
+    }
+
+    /* Warm editorial styling for native Leaflet layer control & popups */
+    .leaflet-control-layers {
+      background: rgba(252, 251, 247, 0.96) !important;
+      border: 1px solid #E2D9C8 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 8px 24px -6px rgba(30, 36, 43, 0.12) !important;
+      color: #1E242B !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 12.5px !important;
+      padding: 6px 10px !important;
+    }
+
+    .leaflet-control-layers-toggle {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+    }
+
+    .leaflet-control-zoom a {
+      background-color: rgba(252, 251, 247, 0.96) !important;
+      color: #1E242B !important;
+      border-color: #E2D9C8 !important;
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    .leaflet-control-zoom a:hover {
+      background-color: #EFEADF !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #FCFBF7;
+      color: #1E242B;
+      border: 1px solid #E2D9C8;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(30, 36, 43, 0.14);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .leaflet-popup-tip {
+      background: #FCFBF7;
+      border: 1px solid #E2D9C8;
+    }
+
+    /* Subtle custom scrollbar for school directory list */
+    .warm-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .warm-scroll::-webkit-scrollbar-track {
+      background: #F7F4EC;
+      border-radius: 9999px;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb {
+      background: #D5C9B4;
+      border-radius: 9999px;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb:hover {
+      background: #B9AA90;
+    }
+  </style>
+</head>
+<body class="bg-parchment-50 text-ink-900 antialiased selection:bg-elem-light selection:text-elem-border">
+  <!-- Main responsive shell: stacked on mobile, split view on desktop -->
+  <div class="flex flex-col lg:flex-row h-full w-full overflow-hidden">
+
+    <!-- Left-Side Control & Directory Panel -->
+    <aside
+      aria-label="Map Controls and School Directory"
+      class="w-full lg:w-[410px] xl:w-[440px] h-[54vh] lg:h-full flex-shrink-0 bg-parchment-50 border-b lg:border-b-0 lg:border-r border-parchment-300 flex flex-col z-10 overflow-hidden"
+    >
+      <!-- Header Banner -->
+      <header class="px-4 sm:px-5 pt-4 pb-3 bg-parchment-100 border-b border-parchment-300">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-parchment-200 border border-parchment-300 text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-1.5">
+              <span>Albuquerque, NM</span>
+              <span aria-hidden="true">•</span>
+              <span>Layer Explorer</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-ink-900 leading-snug">
+              Elementary &amp; Middle Schools
+            </h1>
+          </div>
+          <button
+            id="reset-view-btn"
+            type="button"
+            title="Reset map zoom and clear search"
+            class="px-3 py-1.5 rounded-lg bg-white hover:bg-parchment-200 active:scale-[0.99] text-xs font-medium text-ink-700 border border-parchment-300 shadow-2xs transition cursor-pointer flex-shrink-0"
+          >
+            Reset View
+          </button>
+        </div>
+        <p class="text-xs text-ink-500 mt-1">
+          Toggle school layers independently, search by school name or ZIP, and inspect locations on the map.
+        </p>
+      </header>
+
+      <!-- Scrollable Controls & Directory Body -->
+      <div class="flex-1 overflow-y-auto warm-scroll px-4 sm:px-5 py-3.5 space-y-4">
+
+        <!-- Layer Toggles Section -->
+        <section aria-labelledby="layers-heading" class="bg-white rounded-xl border border-parchment-300 p-3.5 shadow-2xs">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 id="layers-heading" class="text-xs font-semibold uppercase tracking-wider text-ink-700">
+              Map Layers
+            </h2>
+            <span id="total-visible-badge" class="text-[11px] font-medium text-ink-500 bg-parchment-100 px-2 py-0.5 rounded-full border border-parchment-200">
+              10 of 10 shown
+            </span>
+          </div>
+
+          <div class="space-y-2">
+            <!-- Elementary Schools Layer Toggle -->
+            <label
+              for="toggle-elementary"
+              class="flex items-center justify-between p-2.5 rounded-lg border border-parchment-200 hover:border-elem/40 bg-parchment-50/60 hover:bg-elem-light/25 transition cursor-pointer select-none"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <input
+                  id="toggle-elementary"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded accent-elem cursor-pointer flex-shrink-0"
+                />
+                <span
+                  aria-hidden="true"
+                  class="w-3.5 h-3.5 rounded-full bg-elem border-2 border-elem-border shadow-2xs flex-shrink-0"
+                ></span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-ink-900 truncate">Elementary Schools</div>
+                  <div class="text-[11px] text-ink-500">Teal circular markers</div>
+                </div>
+              </div>
+              <span
+                id="count-elementary"
+                class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-elem-light text-elem-border border border-elem/20 flex-shrink-0"
+              >
+                5
+              </span>
+            </label>
+
+            <!-- Middle Schools Layer Toggle -->
+            <label
+              for="toggle-middle"
+              class="flex items-center justify-between p-2.5 rounded-lg border border-parchment-200 hover:border-mid/40 bg-parchment-50/60 hover:bg-mid-light/30 transition cursor-pointer select-none"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <input
+                  id="toggle-middle"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded accent-mid cursor-pointer flex-shrink-0"
+                />
+                <span
+                  aria-hidden="true"
+                  class="w-3.5 h-3.5 rounded-full bg-mid border-2 border-mid-border shadow-2xs flex-shrink-0"
+                ></span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-ink-900 truncate">Middle Schools</div>
+                  <div class="text-[11px] text-ink-500">Amber circular markers</div>
+                </div>
+              </div>
+              <span
+                id="count-middle"
+                class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-mid-light text-mid-border border border-mid/25 flex-shrink-0"
+              >
+                5
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Search & Filter Box -->
+        <section aria-label="Search Schools" class="relative">
+          <label for="school-search" class="sr-only">Filter schools by name, street, or ZIP code</label>
+          <div class="relative flex items-center">
+            <svg
+              aria-hidden="true"
+              class="w-4 h-4 text-ink-500 absolute left-3 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="school-search"
+              type="search"
+              placeholder="Search school name, street, or ZIP..."
+              class="w-full pl-9 pr-9 py-2 rounded-xl bg-white border border-parchment-300 focus:border-ink-700 focus:ring-2 focus:ring-parchment-200 outline-none text-sm text-ink-900 placeholder:text-ink-500 transition"
+            />
+            <button
+              id="clear-search-btn"
+              type="button"
+              aria-label="Clear search"
+              class="hidden right-2.5 absolute p-1 rounded-md text-ink-500 hover:text-ink-900 hover:bg-parchment-100 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Selected School Detail Card -->
+        <section
+          id="school-detail-card"
+          aria-live="polite"
+          class="bg-white rounded-xl border border-parchment-300 p-3.5 shadow-2xs transition"
+        >
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
+              Selected School Details
+            </span>
+            <button
+              id="clear-selection-btn"
+              type="button"
+              class="hidden text-xs font-medium text-ink-500 hover:text-ink-900 underline cursor-pointer"
+            >
+              Deselect
+            </button>
+          </div>
+          <div id="school-detail-content" class="text-xs text-ink-500 py-1">
+            Click any marker on the map or select a school from the list below to view its address, coordinates, and layer details.
+          </div>
+        </section>
+
+        <!-- Filtered School List -->
+        <section aria-labelledby="directory-heading">
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="directory-heading" class="text-xs font-semibold uppercase tracking-wider text-ink-700">
+              Schools Directory
+            </h2>
+            <span id="list-result-count" class="text-xs text-ink-500">10 schools</span>
+          </div>
+          <ul id="school-list" class="space-y-2 pb-2">
+            <!-- Populated dynamically by JavaScript -->
+          </ul>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- Map Canvas Container -->
+    <main class="relative flex-1 h-[46vh] lg:h-full w-full bg-parchment-100">
+      <div id="map" role="application" aria-label="Interactive map of Albuquerque Elementary and Middle Schools"></div>
+
+      <!-- Bottom-left Map Legend Pill -->
+      <div
+        aria-label="Map Legend"
+        class="hidden sm:flex items-center gap-4 px-3.5 py-2 rounded-xl bg-parchment-50/95 backdrop-blur-xs border border-parchment-300 shadow-md text-xs text-ink-700 absolute bottom-4 left-4 z-[400]"
+      >
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-elem border-2 border-elem-border inline-block"></span>
+          <span class="font-medium">Elementary</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-mid border-2 border-mid-border inline-block"></span>
+          <span class="font-medium">Middle</span>
+        </div>
+      </div>
+
+      <!-- Offline / CDN Fallback Banner (hidden unless Leaflet fails to load) -->
+      <div
+        id="map-fallback"
+        class="hidden absolute inset-0 z-[500] bg-parchment-100 p-6 flex items-center justify-center"
+      >
+        <div class="max-w-lg w-full bg-white rounded-2xl border border-parchment-300 p-5 shadow-lg">
+          <h2 class="text-base font-bold text-ink-900 mb-1">
+            Interactive Map Tiles Unavailable (Offline / Blocked CDN)
+          </h2>
+          <p class="text-xs text-ink-500 mb-4">
+            Leaflet could not be loaded from the network. Below is the coordinate &amp; layer directory for all requested Albuquerque schools:
+          </p>
+          <div id="fallback-school-list" class="space-y-2 max-h-72 overflow-y-auto warm-scroll text-xs"></div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Load Leaflet JS via CDN -->
+  <script
+    id="leaflet-js"
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /**
+     * Albuquerque Elementary & Middle Schools Interactive Layer Map
+     * Self-contained application with dual toggleable Leaflet layer groups,
+     * custom UI checkboxes + L.control.layers, live search filtering, and
+     * synchronized detail card & list selection.
+     */
+    (function () {
+      "use strict";
+
+      // Exact requested dataset of Albuquerque schools with real addresses and approximate coordinates
+      const SCHOOLS_DATA = [
+        // Elementary Schools (5)
+        {
+          id: "elem-humphrey",
+          name: "Hubert H. Humphrey Elementary School",
+          level: "elementary",
+          levelLabel: "Elementary School",
+          address: "9801 Academy Hills Dr NE, Albuquerque, NM 87111",
+          lat: 35.1492,
+          lng: -106.5335,
+          grades: "PK–5",
+          districtArea: "Northeast Heights (87111)"
+        },
+        {
+          id: "elem-okeeffe",
+          name: "Georgia O'Keeffe Elementary School",
+          level: "elementary",
+          levelLabel: "Elementary School",
+          address: "11701 San Victorio Ave NE, Albuquerque, NM 87111",
+          lat: 35.1492,
+          lng: -106.5095,
+          grades: "K–5",
+          districtArea: "Far Northeast Heights (87111)"
+        },
+        {
+          id: "elem-sy-jackson",
+          name: "SY Jackson Elementary School",
+          level: "elementary",
+          levelLabel: "Elementary School",
+          address: "4720 Cairo Dr NE, Albuquerque, NM 87111",
+          lat: 35.1348,
+          lng: -106.5106,
+          grades: "K–5",
+          districtArea: "Northeast Heights (87111)"
+        },
+        {
+          id: "elem-osuna",
+          name: "Osuna Elementary School",
+          level: "elementary",
+          levelLabel: "Elementary School",
+          address: "4715 Moon St NE, Albuquerque, NM 87111",
+          lat: 35.1353,
+          lng: -106.5425,
+          grades: "K–5",
+          districtArea: "Northeast Heights (87111)"
+        },
+        {
+          id: "elem-matheson-park",
+          name: "Matheson Park Elementary School",
+          level: "elementary",
+          levelLabel: "Elementary School",
+          address: "10809 Lexington Street NE, Albuquerque, NM 87112",
+          lat: 35.1136,
+          lng: -106.5207,
+          grades: "K–5",
+          districtArea: "East Heights (87112)"
+        },
+
+        // Middle Schools (5)
+        {
+          id: "mid-eisenhower",
+          name: "Eisenhower Middle School",
+          level: "middle",
+          levelLabel: "Middle School",
+          address: "11001 Camero Ave NE, Albuquerque, NM 87111",
+          lat: 35.1457,
+          lng: -106.5171,
+          grades: "6–8",
+          districtArea: "Northeast Heights (87111)"
+        },
+        {
+          id: "mid-hoover",
+          name: "Hoover Middle School",
+          level: "middle",
+          levelLabel: "Middle School",
+          address: "12015 Tivoli Ave NE, Albuquerque, NM 87111",
+          lat: 35.1223,
+          lng: -106.5042,
+          grades: "6–8",
+          districtArea: "Far Northeast Heights (87111)"
+        },
+        {
+          id: "mid-madison",
+          name: "Madison Middle School",
+          level: "middle",
+          levelLabel: "Middle School",
+          address: "3501 Moon St NE, Albuquerque, NM 87111",
+          lat: 35.1218,
+          lng: -106.5430,
+          grades: "6–8",
+          districtArea: "Northeast Heights (87111)"
+        },
+        {
+          id: "mid-jackson",
+          name: "Jackson Middle School",
+          level: "middle",
+          levelLabel: "Middle School",
+          address: "10600 Indian School Rd NE, Albuquerque, NM 87112",
+          lat: 35.1014,
+          lng: -106.5256,
+          grades: "6–8",
+          districtArea: "East Heights (87112)"
+        },
+        {
+          id: "mid-desert-ridge",
+          name: "Desert Ridge Middle School",
+          level: "middle",
+          levelLabel: "Middle School",
+          address: "8400 Barstow St NE, Albuquerque, NM 87122",
+          lat: 35.1798,
+          lng: -106.5500,
+          grades: "6–8",
+          districtArea: "North Albuquerque Acres (87122)"
+        }
+      ];
+
+      // Default Albuquerque center & zoom covering all 10 northeast/east Albuquerque schools
+      const DEFAULT_CENTER = [35.143, -106.528];
+      const DEFAULT_ZOOM = 12;
+
+      // Marker styles for each layer
+      const LAYER_STYLES = {
+        elementary: {
+          radius: 9,
+          fillColor: "#0F766E",
+          color: "#115E59",
+          weight: 2.5,
+          opacity: 1,
+          fillOpacity: 0.88
+        },
+        middle: {
+          radius: 9,
+          fillColor: "#D97706",
+          color: "#B45309",
+          weight: 2.5,
+          opacity: 1,
+          fillOpacity: 0.88
+        }
+      };
+
+      // Application state
+      const state = {
+        layersActive: {
+          elementary: true,
+          middle: true
+        },
+        searchQuery: "",
+        selectedSchoolId: null
+      };
+
+      // DOM element references
+      const dom = {
+        toggleElementary: document.getElementById("toggle-elementary"),
+        toggleMiddle: document.getElementById("toggle-middle"),
+        countElementary: document.getElementById("count-elementary"),
+        countMiddle: document.getElementById("count-middle"),
+        totalVisibleBadge: document.getElementById("total-visible-badge"),
+        listResultCount: document.getElementById("list-result-count"),
+        searchInput: document.getElementById("school-search"),
+        clearSearchBtn: document.getElementById("clear-search-btn"),
+        resetViewBtn: document.getElementById("reset-view-btn"),
+        clearSelectionBtn: document.getElementById("clear-selection-btn"),
+        detailContent: document.getElementById("school-detail-content"),
+        schoolList: document.getElementById("school-list"),
+        mapFallback: document.getElementById("map-fallback"),
+        fallbackSchoolList: document.getElementById("fallback-school-list")
+      };
+
+      // Map & layer references (initialized when Leaflet is available)
+      let map = null;
+      let elementaryLayerGroup = null;
+      let middleLayerGroup = null;
+      const markersById = new Map();
+      let isSyncingLayerControl = false;
+
+      /**
+       * Safely escape HTML strings when inserting dynamic data into markup.
+       */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /**
+       * Return schools matching active layer toggles and current search query.
+       */
+      function getMatchingSchools() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return SCHOOLS_DATA.filter((school) => {
+          const isLayerEnabled = Boolean(state.layersActive[school.level]);
+          if (!isLayerEnabled) return false;
+
+          if (!q) return true;
+          const haystack = `${school.name} ${school.address} ${school.levelLabel} ${school.districtArea} ${school.grades}`.toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      /**
+       * Render the school detail card for the currently selected school.
+       */
+      function renderDetailCard() {
+        const selected = SCHOOLS_DATA.find((s) => s.id === state.selectedSchoolId);
+        if (!selected) {
+          dom.clearSelectionBtn.classList.add("hidden");
+          dom.detailContent.innerHTML =
+            '<p class="text-xs text-ink-500 py-1">Click any marker on the map or select a school from the list below to view its address, coordinates, and layer details.</p>';
+          return;
+        }
+
+        dom.clearSelectionBtn.classList.remove("hidden");
+        const isElem = selected.level === "elementary";
+        const badgeClasses = isElem
+          ? "bg-elem-light text-elem-border border-elem/25"
+          : "bg-mid-light text-mid-border border-mid/30";
+        const dotClasses = isElem
+          ? "bg-elem border-elem-border"
+          : "bg-mid border-mid-border";
+
+        dom.detailContent.innerHTML = `
+          <div class="space-y-2.5 text-ink-900">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span aria-hidden="true" class="w-3 h-3 rounded-full border-2 flex-shrink-0 ${dotClasses}"></span>
+                <h3 class="text-sm font-bold text-ink-900 leading-snug">${escapeHtml(selected.name)}</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border flex-shrink-0 ${badgeClasses}">
+                ${escapeHtml(selected.levelLabel)}
+              </span>
+            </div>
+
+            <div class="rounded-lg bg-parchment-50 border border-parchment-200 p-2.5 space-y-1.5 text-xs">
+              <div class="flex items-start gap-2">
+                <span class="font-semibold text-ink-700 w-16 flex-shrink-0">Address:</span>
+                <span class="text-ink-900">${escapeHtml(selected.address)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-ink-700 w-16 flex-shrink-0">Grades:</span>
+                <span class="text-ink-900">${escapeHtml(selected.grades)} • ${escapeHtml(selected.districtArea)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-ink-700 w-16 flex-shrink-0">Coords:</span>
+                <span class="font-mono text-[11.5px] text-ink-700">${selected.lat.toFixed(4)}° N, ${Math.abs(selected.lng).toFixed(4)}° W</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /**
+       * Render the filtered list of schools in the left sidebar.
+       */
+      function renderSchoolList(matchingSchools) {
+        dom.listResultCount.textContent = `${matchingSchools.length} ${matchingSchools.length === 1 ? "school" : "schools"}`;
+
+        if (matchingSchools.length === 0) {
+          const noLayersChecked = !state.layersActive.elementary && !state.layersActive.middle;
+          const message = noLayersChecked
+            ? "Both Elementary and Middle School layers are currently turned off. Toggle a layer above to display schools."
+            : "No schools match your current filter. Try clearing the search or toggling another layer.";
+
+          dom.schoolList.innerHTML = `
+            <li class="rounded-xl border border-dashed border-parchment-300 bg-parchment-100/70 p-4 text-center text-xs text-ink-500">
+              ${escapeHtml(message)}
+            </li>
+          `;
+          return;
+        }
+
+        dom.schoolList.innerHTML = matchingSchools
+          .map((school) => {
+            const isSelected = school.id === state.selectedSchoolId;
+            const isElem = school.level === "elementary";
+            const badgeClass = isElem
+              ? "bg-elem-light text-elem-border"
+              : "bg-mid-light text-mid-border";
+            const dotClass = isElem
+              ? "bg-elem border-elem-border"
+              : "bg-mid border-mid-border";
+            const cardSelectedClass = isSelected
+              ? "bg-parchment-100 border-ink-700 ring-2 ring-parchment-300"
+              : "bg-white border-parchment-300 hover:bg-parchment-50 hover:border-ink-500/50";
+
+            return `
+              <li>
+                <button
+                  type="button"
+                  data-school-id="${escapeHtml(school.id)}"
+                  class="w-full text-left p-3 rounded-xl border transition cursor-pointer ${cardSelectedClass}"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full border-2 flex-shrink-0 ${dotClass}"></span>
+                      <span class="text-sm font-semibold text-ink-900 truncate">${escapeHtml(school.name)}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold flex-shrink-0 ${badgeClass}">
+                      ${isElem ? "Elementary" : "Middle"}
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-1 pl-4.5 leading-snug">${escapeHtml(school.address)}</p>
+                </button>
+              </li>
+            `;
+          })
+          .join("");
+
+        // Attach click listeners to each list item
+        dom.schoolList.querySelectorAll("button[data-school-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const schoolId = btn.getAttribute("data-school-id");
+            selectSchool(schoolId, { panTo: true, openPopup: true });
+          });
+        });
+      }
+
+      /**
+       * Synchronize marker visibility on the Leaflet map with active layers & search filter.
+       */
+      function syncMapMarkers(matchingSchools) {
+        if (!map || !elementaryLayerGroup || !middleLayerGroup) return;
+
+        const matchingIds = new Set(matchingSchools.map((s) => s.id));
+
+        SCHOOLS_DATA.forEach((school) => {
+          const marker = markersById.get(school.id);
+          if (!marker) return;
+
+          const targetGroup = school.level === "elementary" ? elementaryLayerGroup : middleLayerGroup;
+          const shouldBeInGroup = state.layersActive[school.level] && matchingIds.has(school.id);
+
+          if (shouldBeInGroup) {
+            if (!targetGroup.hasLayer(marker)) {
+              targetGroup.addLayer(marker);
+            }
+            const isSelected = school.id === state.selectedSchoolId;
+            const baseStyle = LAYER_STYLES[school.level];
+            marker.setStyle({
+              radius: isSelected ? 12 : baseStyle.radius,
+              weight: isSelected ? 3.5 : baseStyle.weight,
+              fillOpacity: isSelected ? 1 : baseStyle.fillOpacity
+            });
+            if (isSelected && marker.bringToFront) {
+              marker.bringToFront();
+            }
+          } else {
+            if (targetGroup.hasLayer(marker)) {
+              targetGroup.removeLayer(marker);
+            }
+          }
+        });
+
+        // Keep Leaflet layer groups attached/detached in accordance with checkboxes
+        isSyncingLayerControl = true;
+        try {
+          if (state.layersActive.elementary && !map.hasLayer(elementaryLayerGroup)) {
+            map.addLayer(elementaryLayerGroup);
+          } else if (!state.layersActive.elementary && map.hasLayer(elementaryLayerGroup)) {
+            map.removeLayer(elementaryLayerGroup);
+          }
+
+          if (state.layersActive.middle && !map.hasLayer(middleLayerGroup)) {
+            map.addLayer(middleLayerGroup);
+          } else if (!state.layersActive.middle && map.hasLayer(middleLayerGroup)) {
+            map.removeLayer(middleLayerGroup);
+          }
+        } finally {
+          isSyncingLayerControl = false;
+        }
+      }
+
+      /**
+       * Update counts, badges, list, detail card, and map markers.
+       */
+      function refreshUI() {
+        const q = state.searchQuery.trim().toLowerCase();
+
+        // Compute per-layer counts respecting current search query so user sees live matching counts
+        const elemMatches = SCHOOLS_DATA.filter(
+          (s) =>
+            s.level === "elementary" &&
+            (!q || `${s.name} ${s.address} ${s.levelLabel} ${s.districtArea} ${s.grades}`.toLowerCase().includes(q))
+        );
+        const midMatches = SCHOOLS_DATA.filter(
+          (s) =>
+            s.level === "middle" &&
+            (!q || `${s.name} ${s.address} ${s.levelLabel} ${s.districtArea} ${s.grades}`.toLowerCase().includes(q))
+        );
+
+        dom.countElementary.textContent = String(elemMatches.length);
+        dom.countMiddle.textContent = String(midMatches.length);
+
+        const visibleSchools = getMatchingSchools();
+        dom.totalVisibleBadge.textContent = `${visibleSchools.length} of ${SCHOOLS_DATA.length} shown`;
+
+        // If the selected school is no longer visible due to layer toggle or search, deselect it
+        if (state.selectedSchoolId && !visibleSchools.some((s) => s.id === state.selectedSchoolId)) {
+          state.selectedSchoolId = null;
+        }
+
+        // Toggle clear button visibility in search box
+        if (state.searchQuery.length > 0) {
+          dom.clearSearchBtn.classList.remove("hidden");
+        } else {
+          dom.clearSearchBtn.classList.add("hidden");
+        }
+
+        renderDetailCard();
+        renderSchoolList(visibleSchools);
+        syncMapMarkers(visibleSchools);
+      }
+
+      /**
+       * Select a school by ID and optionally center/pan map and open its popup.
+       */
+      function selectSchool(schoolId, options = {}) {
+        const school = SCHOOLS_DATA.find((s) => s.id === schoolId);
+        if (!school) return;
+
+        // Ensure its layer is active if selected programmatically
+        if (!state.layersActive[school.level]) {
+          state.layersActive[school.level] = true;
+          if (school.level === "elementary") dom.toggleElementary.checked = true;
+          if (school.level === "middle") dom.toggleMiddle.checked = true;
+        }
+
+        state.selectedSchoolId = school.id;
+        refreshUI();
+
+        if (map) {
+          const marker = markersById.get(school.id);
+          if (options.panTo) {
+            const currentZoom = map.getZoom();
+            const targetZoom = currentZoom < 13 ? 13 : currentZoom;
+            map.setView([school.lat, school.lng], targetZoom, { animate: true });
+          }
+          if (options.openPopup && marker && marker._map) {
+            marker.openPopup();
+          }
+        }
+      }
+
+      /**
+       * Initialize Leaflet map, base tiles, layer groups, L.control.layers, and markers.
+       */
+      function initLeafletMap() {
+        try {
+          if (typeof window.L === "undefined") {
+            throw new Error("Leaflet global L is undefined.");
+          }
+
+          map = L.map("map", {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            zoomControl: true
+          });
+
+          // Warm cartographic / clean light basemap tile layer (CartoDB Positron) with OSM fallback
+          const tileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: "abcd",
+            maxZoom: 19
+          });
+
+          tileLayer.on("tileerror", () => {
+            // Silently tolerate individual tile network hiccups without breaking the map
+          });
+
+          tileLayer.addTo(map);
+
+          // Create distinct layer groups for Elementary and Middle schools
+          elementaryLayerGroup = L.layerGroup().addTo(map);
+          middleLayerGroup = L.layerGroup().addTo(map);
+
+          // Build circle markers for each school
+          SCHOOLS_DATA.forEach((school) => {
+            const style = LAYER_STYLES[school.level];
+            const marker = L.circleMarker([school.lat, school.lng], style);
+
+            const popupHtml = `
+              <div class="min-w-[210px] p-0.5">
+                <div class="text-[10.5px] font-semibold uppercase tracking-wider ${
+                  school.level === "elementary" ? "text-elem" : "text-mid-border"
+                } mb-0.5">${escapeHtml(school.levelLabel)}</div>
+                <div class="text-sm font-bold text-ink-900 leading-snug mb-1">${escapeHtml(school.name)}</div>
+                <div class="text-xs text-ink-700 mb-1.5">${escapeHtml(school.address)}</div>
+                <div class="text-[11px] text-ink-500 border-t border-parchment-200 pt-1">
+                  Grades ${escapeHtml(school.grades)} • ${school.lat.toFixed(4)}, ${school.lng.toFixed(4)}
+                </div>
+              </div>
+            `;
+
+            marker.bindPopup(popupHtml, {
+              closeButton: true,
+              offset: [0, -4]
+            });
+
+            marker.on("click", () => {
+              state.selectedSchoolId = school.id;
+              refreshUI();
+            });
+
+            markersById.set(school.id, marker);
+
+            if (school.level === "elementary") {
+              elementaryLayerGroup.addLayer(marker);
+            } else {
+              middleLayerGroup.addLayer(marker);
+            }
+          });
+
+          // Add native Leaflet L.control.layers in addition to our custom sidebar toggles
+          const overlays = {
+            '<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:9999px;background:#0F766E;border:2px solid #115E59;display:inline-block;"></span>Elementary Schools</span>': elementaryLayerGroup,
+            '<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:9999px;background:#D97706;border:2px solid #B45309;display:inline-block;"></span>Middle Schools</span>': middleLayerGroup
+          };
+
+          L.control.layers(null, overlays, {
+            collapsed: false,
+            position: "topright"
+          }).addTo(map);
+
+          // Keep custom sidebar checkboxes synced when user toggles via Leaflet's native layer control
+          map.on("overlayadd", (e) => {
+            if (isSyncingLayerControl) return;
+            if (e.layer === elementaryLayerGroup) {
+              state.layersActive.elementary = true;
+              dom.toggleElementary.checked = true;
+            } else if (e.layer === middleLayerGroup) {
+              state.layersActive.middle = true;
+              dom.toggleMiddle.checked = true;
+            }
+            refreshUI();
+          });
+
+          map.on("overlayremove", (e) => {
+            if (isSyncingLayerControl) return;
+            if (e.layer === elementaryLayerGroup) {
+              state.layersActive.elementary = false;
+              dom.toggleElementary.checked = false;
+            } else if (e.layer === middleLayerGroup) {
+              state.layersActive.middle = false;
+              dom.toggleMiddle.checked = false;
+            }
+            refreshUI();
+          });
+
+          // Ensure Leaflet recalculates dimensions smoothly on resize
+          window.addEventListener("resize", () => {
+            if (map) {
+              map.invalidateSize();
+            }
+          });
+        } catch (err) {
+          showOfflineFallback(err);
+        }
+      }
+
+      /**
+       * Display clean fallback table/list if Leaflet CDN fails to load.
+       */
+      function showOfflineFallback() {
+        dom.mapFallback.classList.remove("hidden");
+        dom.fallbackSchoolList.innerHTML = SCHOOLS_DATA.map(
+          (s) => `
+            <div class="p-2.5 rounded-lg border border-parchment-200 bg-parchment-50">
+              <div class="font-semibold text-ink-900">${escapeHtml(s.name)} <span class="text-ink-500 font-normal">(${escapeHtml(s.levelLabel)})</span></div>
+              <div class="text-ink-700">${escapeHtml(s.address)}</div>
+              <div class="font-mono text-[11px] text-ink-500 mt-0.5">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div>
+            </div>
+          `
+        ).join("");
+      }
+
+      /**
+       * Wire up custom sidebar controls.
+       */
+      function bindEvents() {
+        dom.toggleElementary.addEventListener("change", (e) => {
+          state.layersActive.elementary = Boolean(e.target.checked);
+          refreshUI();
+        });
+
+        dom.toggleMiddle.addEventListener("change", (e) => {
+          state.layersActive.middle = Boolean(e.target.checked);
+          refreshUI();
+        });
+
+        dom.searchInput.addEventListener("input", (e) => {
+          state.searchQuery = e.target.value || "";
+          refreshUI();
+        });
+
+        dom.clearSearchBtn.addEventListener("click", () => {
+          state.searchQuery = "";
+          dom.searchInput.value = "";
+          dom.searchInput.focus();
+          refreshUI();
+        });
+
+        dom.clearSelectionBtn.addEventListener("click", () => {
+          state.selectedSchoolId = null;
+          if (map) {
+            map.closePopup();
+          }
+          refreshUI();
+        });
+
+        dom.resetViewBtn.addEventListener("click", () => {
+          state.layersActive.elementary = true;
+          state.layersActive.middle = true;
+          state.searchQuery = "";
+          state.selectedSchoolId = null;
+          dom.toggleElementary.checked = true;
+          dom.toggleMiddle.checked = true;
+          dom.searchInput.value = "";
+          if (map) {
+            map.closePopup();
+            map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
+          }
+          refreshUI();
+        });
+      }
+
+      // Initialize application on window load
+      window.addEventListener("load", () => {
+        bindEvents();
+        refreshUI();
+        initLeafletMap();
+      });
+    })();
+  </script>
+</body>
+</html>
